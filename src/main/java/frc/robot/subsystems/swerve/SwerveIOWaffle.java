@@ -5,8 +5,7 @@ import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
 import frc.robot.subsystems.swerve.constants.SwerveWaffleConstants;
 
 public class SwerveIOWaffle 
-    extends SwerveSubsystem
-    implements SwerveIOInterface {
+    extends SwerveSubsystem {
 
     public SwerveIOWaffle(SwerveDrivetrainConstants drivetrainConstants) {
         // The TunerSwerveDrivetrain class expects the constants for
