@@ -13,7 +13,8 @@ import com.ctre.phoenix6.swerve.SwerveRequest;
 /** Field-centric move backwards for a fixed time. */
 public class MoveWithVector {
     /** 
-     * Returns a Command that moves us backwards (field-centric). 
+     * Returns a Command that moves us to a position based on a vector and a speed.
+     * +X is forward, +Y is left.
      * 
      * @param swerve The swerve drivetrain.
      * @param speed The linear speed in meters per second.
@@ -28,10 +29,13 @@ public class MoveWithVector {
         
         double commandTime = displacement.getMagnitude() / speed;
         if (commandTime > 5.0) {
-            DriverStation.reportWarning("Attempted to move with a vector and speed that would take longer than 5 seconds.", null);
+            DriverStation.reportWarning("Attempted to move with a vector and speed that would take longer than 5 seconds.", false);
+        } else if (commandTime < 0.5) {
+            DriverStation.reportWarning("Attempted to move with a vector and speed that would take less than half a second!", false);
         }
 
         Vector2 direction = displacement.getDirection();
+        System.out.printf("displacement: (%f, %f), direction: (%f, %f), speed: %f", displacement.getX(), displacement.getY(), direction.getX(), direction.getY(), speed);
         
         // Move in the desired direction. +X is away from the alliance wall, +Y is to the left.
         return swerve.applyRequest(() ->

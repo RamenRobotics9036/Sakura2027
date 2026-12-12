@@ -1,6 +1,6 @@
 package frc.robot.general;
 
-import java.lang.FdLibm.Pow;
+import java.lang.Math;
 
 public class Vector2 {
     
@@ -15,7 +15,7 @@ public class Vector2 {
         this.y = y;
 
         // Pythagorean theorem.
-        this.magnitude = Math.pow(Math.pow(this.x, 2) + Math.pow(this.y, 2), 1/2);
+        this.magnitude = Math.sqrt(Math.pow(this.x, 2) + Math.pow(this.y, 2));
     }
 
     public double getX() {
