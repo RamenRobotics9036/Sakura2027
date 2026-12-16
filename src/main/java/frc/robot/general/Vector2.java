@@ -4,7 +4,10 @@ import java.lang.Math;
 
 public class Vector2 {
     
-    // The general pattern for Java is to access class variables through getter functions
+    // The general pattern for Java is to access class variables through getter functions.
+    
+    // BB: If we're never going to modify these, we should make them final.
+    // However, modifying these may have a genuine use-case, so I'm hesitant to.
     private double x;
     private double y;
 

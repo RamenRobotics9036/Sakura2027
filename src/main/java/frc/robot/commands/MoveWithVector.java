@@ -11,7 +11,7 @@ import frc.robot.general.Vector2;
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
-/** Field-centric move backwards for a fixed time. */
+/** Field-centric move using a Vector2 to roughly request desired total movement in meters. */
 public class MoveWithVector {
     /** 
      * Returns a Command that moves us to a position based on a vector and a speed.
@@ -37,6 +37,8 @@ public class MoveWithVector {
         final SwerveRequest.FieldCentric driveRequest = new SwerveRequest.FieldCentric()
             .withDriveRequestType(DriveRequestType.OpenLoopVoltage); // Use open-loop control for drive motors
         
+        // BB: This assumes that acceleration is instant. Since acceleration depends on mass,
+        // which will change as we construct the bot, I'm leaving this as a known bug for now.
         double commandTime = displacement.getMagnitude() / speed;
         if (commandTime > 5.0) {
             DriverStation.reportWarning("Attempted to move with a vector and speed that would take longer than 5 seconds.", false);
@@ -45,6 +47,8 @@ public class MoveWithVector {
         }
 
         Vector2 direction = displacement.getDirection();
+        // BB: Runs at return-time, not runtime. Don't know a good way to fix this, as making it part of the command is annoying.
+        // Suggested fix, runOnce, expects a subsystem as an arg, and I don't think bypassing that is a good pattern to set.
         System.out.printf("displacement: (%f, %f),\n direction: (%f, %f),\n speed: %f", displacement.getX(), displacement.getY(), direction.getX(), direction.getY(), speed);
         
         // Move in the desired direction. +X is away from the alliance wall, +Y is to the left.
