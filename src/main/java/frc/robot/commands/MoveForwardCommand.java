@@ -1,6 +1,8 @@
 package frc.robot.commands;
 
+import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj2.command.Command;
+import edu.wpi.first.wpilibj2.command.Commands;
 import frc.robot.subsystems.swerve.SwerveSubsystem;
 
 import static edu.wpi.first.units.Units.*;
@@ -19,6 +21,11 @@ public class MoveForwardCommand {
     */
     public static Command create(
         SwerveSubsystem swerve, double speed, double time) {
+
+        if (speed == 0) {
+            DriverStation.reportError("Tried to move with a speed of zero!", true);
+            return Commands.none();
+        }
         
         /* Setting up bindings for necessary control of the swerve drive platform */
         final SwerveRequest.FieldCentric driveRequest = new SwerveRequest.FieldCentric()

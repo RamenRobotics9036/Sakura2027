@@ -10,6 +10,9 @@ public class Vector2 {
 
     private double magnitude;
 
+    // Easy way to get a zero vector; to match Godot for Asher and I -Ronen
+    public static final Vector2 ZERO = new Vector2(0, 0);
+
     public Vector2(double x, double y) {
         this.x = x;
         this.y = y;

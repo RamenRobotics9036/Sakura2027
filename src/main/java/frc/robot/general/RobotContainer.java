@@ -80,8 +80,6 @@ public class RobotContainer {
         joystick.povRight().onTrue(MoveRightCommand.create(drivetrain, MaxSpeed * 0.1, 2));
         joystick.povLeft().onTrue(MoveLeftCommand.create(drivetrain, MaxSpeed * 0.1, 2));
 
-        joystick.y().onTrue(MoveWithVector.create(drivetrain, MaxSpeed * 1, new Vector2(10.0, 5.0)));
-
         // Idle while the robot is disabled. This ensures the configured
         // neutral mode is applied to the drive motors while disabled.
         final var idle = new SwerveRequest.Idle();
