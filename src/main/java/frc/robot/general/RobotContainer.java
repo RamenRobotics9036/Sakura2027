@@ -20,6 +20,7 @@ import frc.robot.commands.MoveForwardCommand;
 import frc.robot.commands.MoveBackCommand;
 import frc.robot.commands.MoveLeftCommand;
 import frc.robot.commands.MoveRightCommand;
+import frc.robot.commands.MoveWithVector;
 import frc.robot.general.Telemetry;
 
 import frc.robot.general.bot_configurations.BotConfigInterface;
