@@ -45,7 +45,7 @@ public class MoveWithVector {
         }
 
         Vector2 direction = displacement.getDirection();
-        System.out.printf("displacement: (%f, %f), direction: (%f, %f), speed: %f", displacement.getX(), displacement.getY(), direction.getX(), direction.getY(), speed);
+        System.out.printf("displacement: (%f, %f),\n direction: (%f, %f),\n speed: %f", displacement.getX(), displacement.getY(), direction.getX(), direction.getY(), speed);
         
         // Move in the desired direction. +X is away from the alliance wall, +Y is to the left.
         return swerve.applyRequest(() ->

@@ -13,6 +13,17 @@ public class Vector2 {
     // Easy way to get a zero vector; to match Godot for Asher and I -Ronen
     public static final Vector2 ZERO = new Vector2(0, 0);
 
+    @Override
+    public boolean equals(Object object) {
+        if (!(object instanceof Vector2)) return false;
+        // Cast object to Vector2, so that we can compare x and y
+        Vector2 otherVector = (Vector2) object;
+        return (
+            (otherVector.getX() == this.getX()) &&
+            (otherVector.getY() == this.getY())
+        );
+    }
+
     public Vector2(double x, double y) {
         this.x = x;
         this.y = y;
