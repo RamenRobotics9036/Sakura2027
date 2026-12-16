@@ -24,7 +24,7 @@ public class MoveWithVector {
     public static Command create(
         SwerveSubsystem swerve, double speed, Vector2 displacement) {
         
-        if (displacement == Vector2.ZERO) {
+        if (displacement.getMagnitude()==0) {
             DriverStation.reportError("Tried to move with a vector of zero!", true);
             return Commands.none();
         }
@@ -49,7 +49,8 @@ public class MoveWithVector {
         Vector2 direction = displacement.getDirection();
         // BB: Runs at return-time, not runtime. Don't know a good way to fix this, as making it part of the command is annoying.
         // Suggested fix, runOnce, expects a subsystem as an arg, and I don't think bypassing that is a good pattern to set.
-        System.out.printf("displacement: (%f, %f),\n direction: (%f, %f),\n speed: %f", displacement.getX(), displacement.getY(), direction.getX(), direction.getY(), speed);
+        System.out.printf("displacement: (%f, %f),\n direction: (%f, %f), speed: %f\n", displacement.getX(), displacement.getY(), 
+                direction.getX(), direction.getY(), speed);
         
         // Move in the desired direction. +X is away from the alliance wall, +Y is to the left.
         return swerve.applyRequest(() ->

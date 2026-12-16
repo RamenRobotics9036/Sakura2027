@@ -5,13 +5,14 @@ import java.lang.Math;
 public class Vector2 {
     
     // The general pattern for Java is to access class variables through getter functions.
-    
-    // BB: If we're never going to modify these, we should make them final.
-    // However, modifying these may have a genuine use-case, so I'm hesitant to.
-    private double x;
-    private double y;
+    // note: if you make these modifiable, you will need to update the magnitude when they are modified.
+    private final double x;
+    private final double y;
 
-    private double magnitude;
+    //note: This gets computed only once, when the vector is created. If the Vector2 is modified, 
+    //magnitude will not be updated. This is okay for now since we don't have a reason to modify it
+    //but if we do implement setters, it will need to be updated
+    private final double magnitude;
 
     // Easy way to get a zero vector; to match Godot for Asher and I -Ronen
     public static final Vector2 ZERO = new Vector2(0, 0);
