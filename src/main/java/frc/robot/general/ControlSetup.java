@@ -72,22 +72,26 @@ public class ControlSetup {
     private enum Action {
         MOVE_FORWARD("moveForward", "speedFraction", "seconds") {
             Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return MoveForwardCommand.create(s.drivetrain, s.maxSpeed * p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
+                return MoveForwardCommand.create(s.drivetrain, s.maxSpeed * 
+                    p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
             }
         },
         MOVE_BACK("moveBack", "speedFraction", "seconds") {
             Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return MoveBackCommand.create(s.drivetrain, s.maxSpeed * p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
+                return MoveBackCommand.create(s.drivetrain, s.maxSpeed * 
+                    p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
             }
         },
         MOVE_LEFT("moveLeft", "speedFraction", "seconds") {
             Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return MoveLeftCommand.create(s.drivetrain, s.maxSpeed * p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
+                return MoveLeftCommand.create(s.drivetrain, s.maxSpeed * 
+                    p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
             }
         },
         MOVE_RIGHT("moveRight", "speedFraction", "seconds") {
             Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return MoveRightCommand.create(s.drivetrain, s.maxSpeed * p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
+                return MoveRightCommand.create(s.drivetrain, s.maxSpeed * 
+                    p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
             }
         },
         BRAKE("brake") {
