@@ -4,8 +4,6 @@
 
 package frc.robot.general;
 
-import static edu.wpi.first.units.Units.*;
-
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
@@ -21,12 +19,15 @@ import frc.robot.general.bot_configurations.BotConfigSim;
 import frc.robot.general.bot_configurations.BotConfigWaffle;
 
 import frc.robot.subsystems.swerve.SwerveSubsystem;
-import frc.robot.subsystems.swerve.constants.SwerveWaffleConstants;
 
 public class RobotContainer {
-    // Public so ControlActions can use them, like robot.MaxSpeed.
-    public final double MaxSpeed = 1.0 * SwerveWaffleConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
-    public final double MaxAngularRate = RotationsPerSecond.of(0.75).in(RadiansPerSecond); // 3/4 of a rotation per second max angular velocity
+    // Which robot this is. Must come before anything that reads from it below,
+    // because Java sets up these fields from top to bottom.
+    private final BotConfigInterface BotConfiguration = getBotConfiguration();
+
+    // This robot's speed limits. Public so ControlActions can use them, like robot.MaxSpeed.
+    public final double MaxSpeed = BotConfiguration.getMaxSpeed(); // meters per second
+    public final double MaxAngularRate = BotConfiguration.getMaxAngularRate(); // radians per second
 
     /* Field-centric drive request used by the autonomous routine */
     private final SwerveRequest.FieldCentric drive = new SwerveRequest.FieldCentric()
@@ -34,8 +35,6 @@ public class RobotContainer {
             .withDriveRequestType(DriveRequestType.OpenLoopVoltage); // Use open-loop control for drive motors
 
     private final Telemetry logger = new Telemetry(MaxSpeed);
-
-    private final BotConfigInterface BotConfiguration = getBotConfiguration();
 
     // Subsystems are public so ControlActions can use them, like robot.drivetrain.
     // Add new subsystems here the same way.
@@ -46,7 +45,7 @@ public class RobotContainer {
     }
 
     private BotConfigInterface getBotConfiguration() {
-        // TODO: Make sure you add a new bot config class for the comp bot and add an elif statement here using Mac Ids.
+        // TODO: Make sure you add a new bot config class for the comp bot and add an else if statement here using Mac Ids.
         if (RobotBase.isSimulation()) {
             return new BotConfigSim();
         } else {

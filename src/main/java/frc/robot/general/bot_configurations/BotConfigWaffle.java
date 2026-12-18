@@ -1,11 +1,14 @@
 package frc.robot.general.bot_configurations;
 
+import static edu.wpi.first.units.Units.*;
+
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.configs.Pigeon2Configuration;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
 
 import frc.robot.subsystems.swerve.SwerveIOWaffle;
 import frc.robot.subsystems.swerve.SwerveSubsystem;
+import frc.robot.subsystems.swerve.constants.SwerveWaffleConstants;
 
 public class BotConfigWaffle implements BotConfigInterface {
     /** 
@@ -43,5 +46,20 @@ public class BotConfigWaffle implements BotConfigInterface {
 
     public SwerveSubsystem createDrivetrain() {
         return new SwerveIOWaffle(kDrivetrainConstants);
+    }
+
+
+    /** Top driving speed: the speed the Waffle reaches at 12 volts. */
+    static final double kMaxSpeed = SwerveWaffleConstants.kSpeedAt12Volts.in(MetersPerSecond);
+
+    /** Top rotation speed: 3/4 of a rotation per second. */
+    static final double kMaxAngularRate = RotationsPerSecond.of(0.75).in(RadiansPerSecond);
+
+    public double getMaxSpeed() {
+        return kMaxSpeed;
+    }
+
+    public double getMaxAngularRate() {
+        return kMaxAngularRate;
     }
 }
