@@ -18,4 +18,10 @@ public interface BotConfigInterface {
 
     /** Create and return a swerve drivetrain. */
     public SwerveSubsystem createDrivetrain();
+
+    /** Top driving speed in meters per second. Joystick and "speedFraction" speeds are scaled to this. */
+    public double getMaxSpeed();
+
+    /** Top rotation speed in radians per second. */
+    public double getMaxAngularRate();
 }

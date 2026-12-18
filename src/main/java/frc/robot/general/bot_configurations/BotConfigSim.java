@@ -44,4 +44,16 @@ public class BotConfigSim implements BotConfigInterface {
     public SwerveSubsystem createDrivetrain() {
         return new SwerveIOSim(kDrivetrainConstants);
     }
+
+
+    // The sim drivetrain uses the Waffle's swerve modules, so it uses the Waffle's limits too.
+    // When there's a comp bot, switch both to the comp bot's values.
+
+    public double getMaxSpeed() {
+        return BotConfigWaffle.kMaxSpeed;
+    }
+
+    public double getMaxAngularRate() {
+        return BotConfigWaffle.kMaxAngularRate;
+    }
 }
