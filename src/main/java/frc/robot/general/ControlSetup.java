@@ -54,6 +54,8 @@ public class ControlSetup {
     /** Name of the controls file inside the deploy directory. */
     public static final String kControlsFileName = "controls.jsonc";
 
+    // =============================================== BEGIN EDITABLE SECTION ===========================================
+
     // ============================================================================
     // ACTIONS: every action a button can run in controls.jsonc.
     // To hook a button up to a new command:
@@ -170,6 +172,8 @@ public class ControlSetup {
         this.maxSpeed = maxSpeed;
         this.maxAngularRate = maxAngularRate;
     }
+
+    // =============================================== END OF EDITABLE SECTION ===========================================
 
     // ============================================================================
     // Everything below reads controls.jsonc, checks it, and creates the bindings.
