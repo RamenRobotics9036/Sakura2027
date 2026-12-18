@@ -42,7 +42,7 @@
       }
     },
 
-    // Second driver, for mechanisms. Add bindings here as subsystems are built.
+    // Second controller, for the operator. Add bindings here as subsystems are built.
     // No "drive" section here: only one controller can drive.
     "operator": {
       "port": 1,
