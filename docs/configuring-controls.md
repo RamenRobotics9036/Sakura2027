@@ -20,19 +20,19 @@ Here's a cut-down version of what's in the file:
         "forward": "-leftY",
         "left": "-leftX",
         "rotate": "-rightX",
-        "deadband": 0.1,
+        "deadband": 0.1
       },
 
       "buttons": {
         "a":     { "whileHeld": "brake" },
-        "povUp": { "onPress": "moveForward", "speedFraction": 0.1, "seconds": 2 },
+        "povUp": { "onPress": "moveForward", "speedFraction": 0.1, "seconds": 2 }
       },
 
       "withBack": {
-        "y": { "whileHeld": "sysIdDynamicForward" },
-      },
-    },
-  },
+        "y": { "whileHeld": "sysIdDynamicForward" }
+      }
+    }
+  }
 }
 ```
 
@@ -43,7 +43,9 @@ Read it from the outside in:
 - **`"buttons"`** lists what each button does. Each line is one button: `"a": { "whileHeld": "brake" }` means "while A is held down, brake."
 - **`"withBack"`** lists what buttons do while **Back** is held down. More on this below.
 
-The file is JSON with two extras: you can write `// comments`, and you can leave a comma after the last item in a list. The `.jsonc` ending tells VS Code to allow both.
+The file is JSON, with one extra: you can write `// comments` to explain things. The `.jsonc` ending tells VS Code to allow them.
+
+Don't put a comma after the last item in a list. The robot accepts it, but VS Code shows a "Trailing comma" warning.
 
 ## Changing what a button does
 
@@ -61,13 +63,13 @@ The Xbox controller doesn't have enough buttons for everything, so **Back** and 
 
 ```jsonc
 "buttons": {
-  "y": { "whileHeld": "brake" },               // Y on its own
+  "y": { "whileHeld": "brake" }               // Y on its own
 },
 "withBack": {
-  "y": { "whileHeld": "sysIdDynamicForward" }, // Back + Y
+  "y": { "whileHeld": "sysIdDynamicForward" } // Back + Y
 },
 "withStart": {
-  "y": { "whileHeld": "sysIdQuasistaticForward" }, // Start + Y
+  "y": { "whileHeld": "sysIdQuasistaticForward" } // Start + Y
 },
 ```
 
@@ -134,7 +136,7 @@ This sets up normal driving with the sticks:
   "forward": "-leftY",
   "left": "-leftX",
   "rotate": "-rightX",
-  "deadband": 0.1,
+  "deadband": 0.1
 },
 ```
 
@@ -144,26 +146,24 @@ This sets up normal driving with the sticks:
 
 Only one controller can have a `"drive"` section.
 
-## Adding a second controller
+## The operator controller
 
-Many teams have a second driver, often called the operator, who runs the mechanisms. Add another entry next to `"driver"`:
+Many teams have a second driver, called the operator, who runs the mechanisms. The file already has an empty `"operator"` entry on port 1, ready for bindings:
 
 ```jsonc
-"controllers": {
-  "driver": {
-    "port": 0,
-    ...
+"operator": {
+  "port": 1,
+  "buttons": {
+    // "a": { "whileHeld": "runIntake" }
   },
-  "operator": {
-    "port": 1,
-    "buttons": {
-      "a": { "whileHeld": "brake" },
-    },
-  },
-},
+  "withBack": {},
+  "withStart": {}
+}
 ```
 
-The port is the USB slot in the Driver Station: 0 is the first controller, 1 the second, and so on.
+Add operator bindings the same way as the driver's. They work independently: if the driver holds Back, only the driver's buttons switch to `withBack`. Don't add a `"drive"` section here, because only one controller can drive.
+
+The port is the USB slot in the Driver Station: 0 is the first controller, 1 the second, and so on. To add a third controller, add another entry like this one with `"port": 2`.
 
 ## Checking your change
 

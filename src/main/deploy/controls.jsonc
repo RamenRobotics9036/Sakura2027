@@ -16,7 +16,7 @@
         "forward": "-leftY",
         "left": "-leftX",
         "rotate": "-rightX",
-        "deadband": 0.1,
+        "deadband": 0.1
       },
 
       "buttons": {
@@ -28,18 +28,29 @@
         "povUp":    { "onPress": "moveForward", "speedFraction": 0.1, "seconds": 2 },
         "povDown":  { "onPress": "moveBack",    "speedFraction": 0.1, "seconds": 2 },
         "povLeft":  { "onPress": "moveLeft",    "speedFraction": 0.1, "seconds": 2 },
-        "povRight": { "onPress": "moveRight",   "speedFraction": 0.1, "seconds": 2 },
+        "povRight": { "onPress": "moveRight",   "speedFraction": 0.1, "seconds": 2 }
       },
 
       // SysId characterization. Run each test exactly once per log.
       "withBack": {
         "y": { "whileHeld": "sysIdDynamicForward" },
-        "x": { "whileHeld": "sysIdDynamicReverse" },
+        "x": { "whileHeld": "sysIdDynamicReverse" }
       },
       "withStart": {
         "y": { "whileHeld": "sysIdQuasistaticForward" },
-        "x": { "whileHeld": "sysIdQuasistaticReverse" },
-      },
+        "x": { "whileHeld": "sysIdQuasistaticReverse" }
+      }
     },
-  },
+
+    // Second driver, for mechanisms. Add bindings here as subsystems are built.
+    // No "drive" section here: only one controller can drive.
+    "operator": {
+      "port": 1,
+      "buttons": {
+        // "a": { "whileHeld": "runIntake" }
+      },
+      "withBack": {},
+      "withStart": {}
+    }
+  }
 }
