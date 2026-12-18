@@ -6,6 +6,8 @@ Every button, stick and trigger on the robot's controllers is set up in one file
 
 If you want to change what a button does, that's the only file you edit. Don't add button bindings in Java code. If controls are set up in two places, someone will eventually change one without noticing the other.
 
+**Adding a new control for the first time?** Follow [adding-a-control.md](adding-a-control.md), a step-by-step example from writing the command to testing it in the simulator. This page is the reference for every option.
+
 ## A quick look at the file
 
 Here's a cut-down version of what's in the file:
