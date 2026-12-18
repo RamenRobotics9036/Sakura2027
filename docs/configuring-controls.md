@@ -180,6 +180,7 @@ driver.withBack.y: unknown action "sysIdDynamicFwd". Choose from [moveForward, .
 
 - **A mistake in one button:** that button is skipped and an error appears in the Driver Station console. Every other control still works.
 - **A broken file:** for example, a missing bracket, a missing quote, or the same button twice in one section. The robot code stops at startup with an error that gives the line number. Fix the file and deploy again.
+- **One physical input used twice:** for example, two controllers set to the same port that both use `a`, or a trigger that drives the robot and is also bound as a button. The robot code stops at startup with an error naming both places, like `"a" on port 0 is bound twice: by driver.buttons.a and by operator.buttons.a`.
 
 ## Adding a new action
 
@@ -205,6 +206,8 @@ After adding it, add the new action to the [Actions](#actions) table above, then
 | Mistake | What happens | Fix |
 | --- | --- | --- |
 | Same button twice in one section | Build fails: `Duplicate field` | Keep one, move the other to a different button or section |
+| Two controllers with the same `port` both using a button | Build fails: `is bound twice` | Give each controller its own port |
+| Using a trigger or stick in `drive` and also as a button | Build fails: `is bound twice` | Pick a different button for the action |
 | Wrong capitals, like `"A"` or `"leftbumper"` | `unknown button` error | Use the exact names from the [Button names](#button-names) table |
 | Putting `"back"` or `"start"` in a section | `is a modifier` error | Use the `withBack` or `withStart` section instead |
 | Leaving out the "when" word, like `{ "action": "brake" }` | `needs exactly one of` error | Write `{ "whileHeld": "brake" }` |

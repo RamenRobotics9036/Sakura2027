@@ -31,6 +31,73 @@ class ControlSetupTest {
         assertEquals(List.of(), errors);
         assertNotNull(config.drive());
         assertFalse(config.bindings().isEmpty());
+        assertDoesNotThrow(() -> ControlSetup.checkForConflicts(config));
+    }
+
+    @Test
+    void twoControllersOnTheSamePortCantBindTheSameButton() throws IOException {
+        ControlSetup.ControlConfig config = ControlSetup.parse(writeControls("""
+            {
+              "controllers": {
+                "driver":   { "port": 0, %s "buttons": { "a": { "whileHeld": "brake" } } },
+                "operator": { "port": 0, "buttons": { "a": { "onPress": "seedFieldCentric" } } },
+              },
+            }
+            """.formatted(kDrive)), new ArrayList<>());
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> ControlSetup.checkForConflicts(config));
+        assertTrue(e.getMessage().contains("driver.buttons.a"), e.getMessage());
+        assertTrue(e.getMessage().contains("operator.buttons.a"), e.getMessage());
+    }
+
+    @Test
+    void twoControllersOnDifferentPortsCanBindTheSameButton() throws IOException {
+        ControlSetup.ControlConfig config = ControlSetup.parse(writeControls("""
+            {
+              "controllers": {
+                "driver":   { "port": 0, %s "buttons": { "a": { "whileHeld": "brake" } } },
+                "operator": { "port": 1, "buttons": { "a": { "onPress": "seedFieldCentric" } } },
+              },
+            }
+            """.formatted(kDrive)), new ArrayList<>());
+
+        assertDoesNotThrow(() -> ControlSetup.checkForConflicts(config));
+    }
+
+    @Test
+    void driveAxisCantAlsoBeAButton() throws IOException {
+        ControlSetup.ControlConfig config = ControlSetup.parse(writeControls("""
+            {
+              "controllers": {
+                "driver": {
+                  "port": 0,
+                  "drive": { "forward": "rightTrigger", "left": "-leftX", "rotate": "-rightX", "deadband": 0.1 },
+                  "withBack": { "rightTrigger": { "whileHeld": "brake" } },
+                },
+              },
+            }
+            """), new ArrayList<>());
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> ControlSetup.checkForConflicts(config));
+        assertTrue(e.getMessage().contains("driver.drive.forward"), e.getMessage());
+        assertTrue(e.getMessage().contains("driver.withBack.rightTrigger"), e.getMessage());
+    }
+
+    @Test
+    void sameAxisCantDriveTwoDirections() throws IOException {
+        ControlSetup.ControlConfig config = ControlSetup.parse(writeControls("""
+            {
+              "controllers": {
+                "driver": {
+                  "port": 0,
+                  "drive": { "forward": "-leftY", "left": "-leftY", "rotate": "-rightX", "deadband": 0.1 },
+                },
+              },
+            }
+            """), new ArrayList<>());
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> ControlSetup.checkForConflicts(config));
+        assertTrue(e.getMessage().contains("\"leftY\""), e.getMessage());
     }
 
     @Test
@@ -52,6 +119,7 @@ class ControlSetupTest {
 
         assertEquals(List.of(), errors);
         assertEquals(3, config.bindings().size());
+        assertDoesNotThrow(() -> ControlSetup.checkForConflicts(config));
     }
 
     @Test

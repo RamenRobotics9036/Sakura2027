@@ -214,7 +214,8 @@ public class ControlSetup {
      * One button binding. {@code modifier} is the button that must be held
      * (like "back"), or null for the "buttons" section.
      */
-    record BindingSpec(String controller, String modifier, String button, String when, Action action, JsonNode params) {}
+    record BindingSpec(String controller, String modifier, String button, String when, Action action, JsonNode params,
+        String source) {}
 
     /** Everything read from controls.jsonc, already checked for mistakes. */
     record ControlConfig(Map<String, Integer> controllers, DriveSpec drive, List<BindingSpec> bindings) {}
@@ -243,9 +244,10 @@ public class ControlSetup {
      * Reads the given controls file and binds every control in it.
      * <p>
      * If the file is missing, isn't valid JSON, or repeats a key, this throws,
-     * since the robot would have no reliable controls. A single bad binding is
-     * reported to the Driver Station and skipped, so one typo doesn't take out
-     * every control.
+     * since the robot would have no reliable controls. It also throws if two
+     * bindings use the same physical input (see {@link BindingRegistry}). A
+     * single bad binding is reported to the Driver Station and skipped, so one
+     * typo doesn't take out every control.
      */
     public void configure(File file) {
         List<String> errors = new ArrayList<>();
@@ -257,12 +259,51 @@ public class ControlSetup {
         Map<String, CommandXboxController> controllers = new HashMap<>();
         config.controllers().forEach((name, port) -> controllers.put(name, new CommandXboxController(port)));
 
+        // Every input is claimed right before it's bound, so nothing can be bound twice.
+        BindingRegistry registry = new BindingRegistry();
+        try {
+            if (config.drive() != null) {
+                claimDrive(config, config.drive(), registry);
+                bindDrive(config.drive(), controllers.get(config.drive().controller()));
+            }
+            for (BindingSpec binding : config.bindings()) {
+                claimBinding(config, binding, registry);
+                bindAction(binding, controllers.get(binding.controller()));
+            }
+        } catch (IllegalStateException e) {
+            DriverStation.reportError(file.getName() + ": " + e.getMessage(), false);
+            throw e;
+        }
+    }
+
+    /**
+     * Claims every input in a parsed config, without binding anything. The unit
+     * tests use this to catch conflicts at build time, using the same checks
+     * {@link #configure(File)} runs on the robot.
+     *
+     * @throws IllegalStateException if two bindings use the same physical input.
+     */
+    static void checkForConflicts(ControlConfig config) {
+        BindingRegistry registry = new BindingRegistry();
         if (config.drive() != null) {
-            bindDrive(config.drive(), controllers.get(config.drive().controller()));
+            claimDrive(config, config.drive(), registry);
         }
         for (BindingSpec binding : config.bindings()) {
-            bindAction(binding, controllers.get(binding.controller()));
+            claimBinding(config, binding, registry);
         }
+    }
+
+    /** Drive axes are in use whatever modifiers are held, since driving never stops. */
+    private static void claimDrive(ControlConfig config, DriveSpec drive, BindingRegistry registry) {
+        int port = config.controllers().get(drive.controller());
+        String where = drive.controller() + ".drive.";
+        registry.claim(port, BindingRegistry.kAllLayers, drive.forward().axis(), where + "forward");
+        registry.claim(port, BindingRegistry.kAllLayers, drive.left().axis(), where + "left");
+        registry.claim(port, BindingRegistry.kAllLayers, drive.rotate().axis(), where + "rotate");
+    }
+
+    private static void claimBinding(ControlConfig config, BindingSpec binding, BindingRegistry registry) {
+        registry.claim(config.controllers().get(binding.controller()), binding.modifier(), binding.button(), binding.source());
     }
 
     private void bindDrive(DriveSpec spec, CommandXboxController controller) {
@@ -462,7 +503,7 @@ public class ControlSetup {
         allowed.add(when);
         checkKeys(node, allowed, where, errors);
 
-        return ok ? new BindingSpec(controller, modifier, button, when, action, node) : null;
+        return ok ? new BindingSpec(controller, modifier, button, when, action, node, where) : null;
     }
 
     /** Flags misspelled or unexpected keys, which would otherwise be silently ignored. */
