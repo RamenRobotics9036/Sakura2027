@@ -108,7 +108,7 @@ Capitals matter: `leftBumper` works, but `leftbumper` doesn't.
 
 ## Actions
 
-An action is something the robot does. Use one of these names after the "when" word.
+An action is something the robot does. Put its name after the "when" word. Here are the main ones; the full list is in `defineActions` in [ControlActions.java](../src/main/java/frc/robot/general/ControlActions.java). If you type a name that doesn't exist, the error message lists every action.
 
 | Action | What it does | Extra settings |
 | --- | --- | --- |
@@ -184,22 +184,27 @@ driver.withBack.y: unknown action "sysIdDynamicFwd". Choose from [moveForward, .
 
 ## Adding a new action
 
-The JSON file can only use actions that already exist in code. To make a new one, a programmer adds it to the `Action` list in [ControlSetup.java](../src/main/java/frc/robot/general/ControlSetup.java). For example, here's how `brake` is defined:
+The JSON file can only use actions that already exist in code. To make a new one, a programmer adds one line to `defineActions` in [ControlActions.java](../src/main/java/frc/robot/general/ControlActions.java). That's the only Java file you need to edit for controls. For example:
 
 ```java
-BRAKE("brake") {
-    Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-        final var brake = new SwerveRequest.SwerveDriveBrake();
-        return s.drivetrain.applyRequest(() -> brake);
-    }
-},
+// No extra settings:
+actions.add("seedFieldCentric", ctx -> drivetrain.runOnce(drivetrain::seedFieldCentric));
+
+// Needs numbers from controls.jsonc:
+actions.add("moveForward", List.of("speedFraction", "seconds"), ctx ->
+    MoveForwardCommand.create(drivetrain, maxSpeed * ctx.number("speedFraction"), ctx.number("seconds")));
 ```
 
-- **The first part, `"brake"`,** is the name you use in `controls.jsonc`.
-- **Extra settings go after the name,** like `MOVE_FORWARD("moveForward", "speedFraction", "seconds")`. The robot won't accept a binding for that action unless every listed setting is there.
-- **`create` returns the command to run.** Read settings with `p.get("seconds").asDouble()`.
+- **The first part, `"seedFieldCentric"`,** is the name you use in `controls.jsonc`.
+- **`List.of(...)`** lists the numbers the action needs. The robot won't accept a binding for that action unless every listed setting is there.
+- **The lambda (`ctx -> ...`) returns the command to run.** Read a setting with `ctx.number("seconds")`. If the action needs the controller's sticks, use `ctx.controller()`.
+- **A setting must be listed before it can be read.** If you read `ctx.number("secods")` by mistake, the robot stops at startup with an error naming the misspelled setting.
 
-After adding it, add the new action to the [Actions](#actions) table above and to the ACTIONS list in the comments at the top of `controls.jsonc`, then bind it to a button. If you forget the comment, the tests fail and tell you which name is missing.
+Actions reach subsystems through `robot`, like `robot.drivetrain`. A new subsystem only needs to be a `public final` field in `RobotContainer`, next to `drivetrain`; then actions can use it as `robot.intake` (or whatever you named it). The easiest way to start a new action is to copy the closest existing one in `defineActions`.
+
+Commands are easiest to use when each subsystem has methods that return them, like `intake.run()`. Then each action is one short line.
+
+After adding it, bind it to a button in `controls.jsonc`. The ACTIONS list at the top of `controls.jsonc` and the [Actions](#actions) table above only show examples, so you don't have to update them, though it helps if the new action is one people will use often.
 
 ## Common mistakes
 

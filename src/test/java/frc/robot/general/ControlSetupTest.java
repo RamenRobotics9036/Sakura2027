@@ -12,6 +12,11 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import edu.wpi.first.wpilibj2.command.Commands;
+
 /** Checks controls.jsonc, so a typo fails the build instead of showing up on the robot. */
 class ControlSetupTest {
     private static final File kRealControlsFile = new File("src/main/deploy/" + ControlSetup.kControlsFileName);
@@ -20,13 +25,47 @@ class ControlSetupTest {
     private static final String kDrive =
         "\"drive\": { \"forward\": \"-leftY\", \"left\": \"-leftX\", \"rotate\": \"-rightX\", \"deadband\": 0.1 },";
 
+    /**
+     * The real action list. No drivetrain is needed: defining actions only
+     * records their names and settings, and parsing never runs them.
+     */
+    private static final ActionList kActions = new ActionList();
+    static {
+        new ControlActions(null).defineActions(kActions);
+    }
+
     @TempDir
     Path tempDir;
+
+    private static ControlSetup.ControlConfig parse(File file, List<String> errors) {
+        return ControlSetup.parse(file, kActions, errors);
+    }
+
+    @Test
+    void readingAnUnlistedSettingGivesAClearError() throws IOException {
+        ActionList actions = new ActionList();
+        actions.add("wait", List.of("seconds"), ctx -> Commands.waitSeconds(ctx.number("secods")));
+        ActionList.Definition wait = actions.get("wait");
+        JsonNode binding = new ObjectMapper().readTree("{ \"onPress\": \"wait\", \"seconds\": 2 }");
+
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+            () -> wait.factory().create(new ActionList.Context(wait, binding, null)));
+        assertTrue(e.getMessage().contains("reads \"secods\""), e.getMessage());
+    }
+
+    @Test
+    void sameActionNameTwiceThrows() {
+        ActionList actions = new ActionList();
+        actions.add("brake", ctx -> Commands.none());
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+            () -> actions.add("brake", ctx -> Commands.none()));
+        assertTrue(e.getMessage().contains("defined twice"), e.getMessage());
+    }
 
     @Test
     void realControlsFileHasNoErrors() {
         List<String> errors = new ArrayList<>();
-        ControlSetup.ControlConfig config = ControlSetup.parse(kRealControlsFile, errors);
+        ControlSetup.ControlConfig config = parse(kRealControlsFile, errors);
 
         assertEquals(List.of(), errors);
         assertNotNull(config.drive());
@@ -36,7 +75,7 @@ class ControlSetupTest {
 
     @Test
     void twoControllersOnTheSamePortCantBindTheSameButton() throws IOException {
-        ControlSetup.ControlConfig config = ControlSetup.parse(writeControls("""
+        ControlSetup.ControlConfig config = parse(writeControls("""
             {
               "controllers": {
                 "driver":   { "port": 0, %s "buttons": { "a": { "whileHeld": "brake" } } },
@@ -52,7 +91,7 @@ class ControlSetupTest {
 
     @Test
     void twoControllersOnDifferentPortsCanBindTheSameButton() throws IOException {
-        ControlSetup.ControlConfig config = ControlSetup.parse(writeControls("""
+        ControlSetup.ControlConfig config = parse(writeControls("""
             {
               "controllers": {
                 "driver":   { "port": 0, %s "buttons": { "a": { "whileHeld": "brake" } } },
@@ -66,7 +105,7 @@ class ControlSetupTest {
 
     @Test
     void driveAxisCantAlsoBeAButton() throws IOException {
-        ControlSetup.ControlConfig config = ControlSetup.parse(writeControls("""
+        ControlSetup.ControlConfig config = parse(writeControls("""
             {
               "controllers": {
                 "driver": {
@@ -85,7 +124,7 @@ class ControlSetupTest {
 
     @Test
     void sameAxisCantDriveTwoDirections() throws IOException {
-        ControlSetup.ControlConfig config = ControlSetup.parse(writeControls("""
+        ControlSetup.ControlConfig config = parse(writeControls("""
             {
               "controllers": {
                 "driver": {
@@ -101,12 +140,13 @@ class ControlSetupTest {
     }
 
     @Test
-    void headerCommentListsEveryName() throws IOException {
+    void headerCommentListsEveryButtonAxisAndWhen() throws IOException {
         // Only look at the comment lines, so a name used in a binding doesn't count as documented.
+        // Actions aren't checked: the header only lists a few as examples.
         String comments = Files.readAllLines(kRealControlsFile.toPath()).stream()
             .filter(line -> line.trim().startsWith("//"))
             .reduce("", (a, b) -> a + "\n" + b);
-        List<String> missing = ControlSetup.allNames().stream()
+        List<String> missing = ControlSetup.fixedNames().stream()
             .filter(name -> !comments.matches("(?s).*\\b" + name + "\\b.*"))
             .sorted()
             .toList();
@@ -117,7 +157,7 @@ class ControlSetupTest {
     @Test
     void sameButtonInDifferentSectionsIsAllowed() throws IOException {
         List<String> errors = new ArrayList<>();
-        ControlSetup.ControlConfig config = ControlSetup.parse(writeControls("""
+        ControlSetup.ControlConfig config = parse(writeControls("""
             {
               "controllers": {
                 "driver": {
@@ -154,14 +194,14 @@ class ControlSetupTest {
             """.formatted(kDrive));
 
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-            () -> ControlSetup.parse(file, new ArrayList<>()));
+            () -> parse(file, new ArrayList<>()));
         assertTrue(e.getMessage().contains("Duplicate field 'a'"), e.getMessage());
     }
 
     @Test
     void mistakesAreReportedAndSkipped() throws IOException {
         List<String> errors = new ArrayList<>();
-        ControlSetup.ControlConfig config = ControlSetup.parse(writeControls("""
+        ControlSetup.ControlConfig config = parse(writeControls("""
             {
               "controllers": {
                 "driver": {
@@ -197,7 +237,7 @@ class ControlSetupTest {
     @Test
     void missingDriveIsReported() throws IOException {
         List<String> errors = new ArrayList<>();
-        ControlSetup.ControlConfig config = ControlSetup.parse(writeControls("""
+        ControlSetup.ControlConfig config = parse(writeControls("""
             { "controllers": { "driver": { "port": 0 } } }
             """), errors);
 
@@ -209,7 +249,7 @@ class ControlSetupTest {
     @Test
     void invalidJsonThrows() throws IOException {
         File file = writeControls("{ \"controllers\": ");
-        assertThrows(IllegalArgumentException.class, () -> ControlSetup.parse(file, new ArrayList<>()));
+        assertThrows(IllegalArgumentException.class, () -> parse(file, new ArrayList<>()));
     }
 
     private File writeControls(String json) throws IOException {

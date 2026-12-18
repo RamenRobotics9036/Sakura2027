@@ -30,8 +30,8 @@
 //   back, start                           modifiers only; use the withBack/withStart sections
 //
 // ACTIONS:
-//   These are defined in the ControlSetup.Action enum. Each action has a name and a list of required parameters.
-//    Make sure to add new actions to the enum, and then you can bind them in this file.
+//   These are defined in ControlActions.java (defineActions). Each action has a name and a list of required parameters.
+//    Make sure to add new actions there, and then you can bind them in this file.
 //
 //   For example:
 //   brake                    wheels in an X so the robot is hard to push

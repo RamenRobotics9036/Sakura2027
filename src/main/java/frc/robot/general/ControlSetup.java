@@ -3,7 +3,6 @@ package frc.robot.general;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -14,175 +13,47 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
 
-import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
-import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.core.json.JsonReadFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 
-import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
-import frc.robot.commands.MoveBackCommand;
-import frc.robot.commands.MoveForwardCommand;
-import frc.robot.commands.MoveLeftCommand;
-import frc.robot.commands.MoveRightCommand;
-import frc.robot.subsystems.swerve.SwerveSubsystem;
 
 /**
- * Sets up all driver controls from deploy/controls.jsonc.
+ * Reads deploy/controls.jsonc, checks it, and binds every control in it.
  * <p>
- * controls.jsonc is the only place controls are defined. It says which
- * controller, button or axis triggers which action. This class only knows
- * how to turn an action name (like "brake") into a Command.
- * <p>
+ * You shouldn't need to edit this file to add or change controls:
+ * <ul>
+ *   <li>To change which button does what, edit controls.jsonc.</li>
+ *   <li>To add a new action, edit {@link ControlActions}.</li>
+ * </ul>
  * Each controller has a "buttons" section, plus one section per modifier
  * ("withBack", "withStart"). A binding in "withBack" fires only while Back is
  * held, and a binding in "buttons" fires only while no modifier is held, so
  * the same button can safely do different things in each section.
  * <p>
- * See docs/configuring-controls.md for how to edit the file. To add a new
- * kind of action, add it to the {@link Action} enum at the top of this class.
+ * See docs/configuring-controls.md for how to edit controls.jsonc.
  */
 public class ControlSetup {
     /** Name of the controls file inside the deploy directory. */
     public static final String kControlsFileName = "controls.jsonc";
 
-    // =============================================== BEGIN EDITABLE SECTION ===========================================
-
-    // ============================================================================
-    // ACTIONS: every action a button can run in controls.jsonc.
-    // To hook a button up to a new command:
-    //   1. Add an entry below. Its first argument is the name used in controls.jsonc,
-    //      and any more arguments are numbers the action needs from the binding.
-    //   2. Add the name to the ACTIONS list in the comments at the top of controls.jsonc
-    //      (the tests fail if you forget).
-    //   3. Bind a button to it in controls.jsonc.
-    // Inside create(): s = this ControlSetup (s.drivetrain, s.maxSpeed, ...),
-    // c = the controller the button is on, p = the binding (read numbers with p.get("name")).
-    // ============================================================================
-
-    /** Every action a button can trigger. See the steps above for adding one. */
-    private enum Action {
-        MOVE_FORWARD("moveForward", "speedFraction", "seconds") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return MoveForwardCommand.create(s.drivetrain, s.maxSpeed * 
-                    p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
-            }
-        },
-        MOVE_BACK("moveBack", "speedFraction", "seconds") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return MoveBackCommand.create(s.drivetrain, s.maxSpeed * 
-                    p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
-            }
-        },
-        MOVE_LEFT("moveLeft", "speedFraction", "seconds") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return MoveLeftCommand.create(s.drivetrain, s.maxSpeed * 
-                    p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
-            }
-        },
-        MOVE_RIGHT("moveRight", "speedFraction", "seconds") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return MoveRightCommand.create(s.drivetrain, s.maxSpeed * 
-                    p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
-            }
-        },
-        BRAKE("brake") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                final var brake = new SwerveRequest.SwerveDriveBrake();
-                return s.drivetrain.applyRequest(() -> brake);
-            }
-        },
-        POINT_WHEELS_AT_LEFT_STICK("pointWheelsAtLeftStick") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                final var point = new SwerveRequest.PointWheelsAt();
-                return s.drivetrain.applyRequest(() ->
-                    point.withModuleDirection(new Rotation2d(-c.getLeftY(), -c.getLeftX()))
-                );
-            }
-        },
-        SEED_FIELD_CENTRIC("seedFieldCentric") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return s.drivetrain.runOnce(s.drivetrain::seedFieldCentric);
-            }
-        },
-        SYSID_DYNAMIC_FORWARD("sysIdDynamicForward") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return s.drivetrain.sysIdDynamic(Direction.kForward);
-            }
-        },
-        SYSID_DYNAMIC_REVERSE("sysIdDynamicReverse") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return s.drivetrain.sysIdDynamic(Direction.kReverse);
-            }
-        },
-        SYSID_QUASISTATIC_FORWARD("sysIdQuasistaticForward") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return s.drivetrain.sysIdQuasistatic(Direction.kForward);
-            }
-        },
-        SYSID_QUASISTATIC_REVERSE("sysIdQuasistaticReverse") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return s.drivetrain.sysIdQuasistatic(Direction.kReverse);
-            }
-        };
-        // Add new actions above this line. The rest of the enum doesn't need editing.
-
-        final String jsonName;
-        final List<String> requiredParams;
-
-        Action(String jsonName, String... requiredParams) {
-            this.jsonName = jsonName;
-            this.requiredParams = Arrays.asList(requiredParams);
-        }
-
-        /** Builds the command for this action. Required params are already checked. */
-        abstract Command create(ControlSetup setup, CommandXboxController controller, JsonNode params);
-
-        static Action fromJsonName(String name) {
-            for (Action action : values()) {
-                if (action.jsonName.equals(name)) {
-                    return action;
-                }
-            }
-            return null;
-        }
-    }
-
-    // ============================================================================
-    // SUBSYSTEMS: what actions can use, through "s." in create() above.
-    // When you add a subsystem, add a field and a constructor parameter for it here,
-    // then pass it in where RobotContainer creates the ControlSetup.
-    // ============================================================================
-
-    private final SwerveSubsystem drivetrain;
-    private final double maxSpeed;
-    private final double maxAngularRate;
+    private final ControlActions robot;
+    private final ActionList actions = new ActionList();
 
     /**
-     * @param drivetrain     The swerve drivetrain the controls drive.
-     * @param maxSpeed       Top linear speed in meters per second; "speedFraction" params are a fraction of this.
-     * @param maxAngularRate Top rotation speed in radians per second.
+     * @param robot What each action does, and how the robot drives.
      */
-    public ControlSetup(SwerveSubsystem drivetrain, double maxSpeed, double maxAngularRate) {
-        this.drivetrain = drivetrain;
-        this.maxSpeed = maxSpeed;
-        this.maxAngularRate = maxAngularRate;
+    public ControlSetup(ControlActions robot) {
+        this.robot = robot;
+        robot.defineActions(actions);
     }
-
-    // =============================================== END OF EDITABLE SECTION ===========================================
-
-    // ============================================================================
-    // Everything below reads controls.jsonc, checks it, and creates the bindings.
-    // You shouldn't need to edit it to add or change controls.
-    // ============================================================================
 
     /** Reads controls.jsonc from the deploy directory and binds every control in it. */
     public void configure() {
@@ -200,7 +71,7 @@ public class ControlSetup {
      */
     public void configure(File file) {
         List<String> errors = new ArrayList<>();
-        ControlConfig config = parse(file, errors);
+        ControlConfig config = parse(file, actions, errors);
         for (String error : errors) {
             DriverStation.reportError(file.getName() + ": " + error, false);
         }
@@ -299,8 +170,8 @@ public class ControlSetup {
      * One button binding. {@code modifier} is the button that must be held
      * (like "back"), or null for the "buttons" section.
      */
-    record BindingSpec(String controller, String modifier, String button, String when, Action action, JsonNode params,
-        String source) {}
+    record BindingSpec(String controller, String modifier, String button, String when,
+        ActionList.Definition action, JsonNode params, String source) {}
 
     /** Everything read from controls.jsonc, already checked for mistakes. */
     record ControlConfig(Map<String, Integer> controllers, DriveSpec drive, List<BindingSpec> bindings) {}
@@ -336,20 +207,11 @@ public class ControlSetup {
     }
 
     private void bindDrive(DriveSpec spec, CommandXboxController controller) {
-        final var drive = new SwerveRequest.FieldCentric()
-            .withDeadband(maxSpeed * spec.deadband())
-            .withRotationalDeadband(maxAngularRate * spec.deadband())
-            .withDriveRequestType(DriveRequestType.OpenLoopVoltage); // Use open-loop control for drive motors
-
-        // Note that X is defined as forward according to WPILib convention,
-        // and Y is defined as to the left according to WPILib convention.
-        drivetrain.setDefaultCommand(
-            drivetrain.applyRequest(() ->
-                drive.withVelocityX(readAxis(controller, spec.forward()) * maxSpeed)
-                    .withVelocityY(readAxis(controller, spec.left()) * maxSpeed)
-                    .withRotationalRate(readAxis(controller, spec.rotate()) * maxAngularRate)
-            )
-        );
+        robot.driveWith(
+            () -> readAxis(controller, spec.forward()),
+            () -> readAxis(controller, spec.left()),
+            () -> readAxis(controller, spec.rotate()),
+            spec.deadband());
     }
 
     private static double readAxis(CommandXboxController controller, AxisSpec spec) {
@@ -368,7 +230,14 @@ public class ControlSetup {
             Trigger modifierHeld = kButtons.get(modifier).apply(controller);
             trigger = trigger.and(modifier.equals(binding.modifier()) ? modifierHeld : modifierHeld.negate());
         }
-        kWhens.get(binding.when()).accept(trigger, binding.action().create(this, controller, binding.params()));
+
+        Command command;
+        try {
+            command = binding.action().factory().create(new ActionList.Context(binding.action(), binding.params(), controller));
+        } catch (IllegalStateException e) {
+            throw new IllegalStateException(binding.source() + ": " + e.getMessage(), e);
+        }
+        kWhens.get(binding.when()).accept(trigger, command);
     }
 
     /**
@@ -376,9 +245,10 @@ public class ControlSetup {
      * Problems with individual bindings are added to {@code errors}, and those
      * bindings are left out of the result.
      *
+     * @param actions The actions bindings may use, to check names and settings against.
      * @throws IllegalArgumentException if the file can't be read, isn't valid JSON, or repeats a key.
      */
-    static ControlConfig parse(File file, List<String> errors) {
+    static ControlConfig parse(File file, ActionList actions, List<String> errors) {
         JsonNode root;
         try {
             root = kMapper.readTree(file);
@@ -425,7 +295,7 @@ public class ControlSetup {
                 }
                 kLayers.forEach((layer, modifier) -> {
                     if (node.has(layer)) {
-                        parseLayer(name, layer, modifier, node.get(layer), bindings, errors);
+                        parseLayer(name, layer, modifier, node.get(layer), actions, bindings, errors);
                     }
                 });
             }
@@ -476,7 +346,7 @@ public class ControlSetup {
     }
 
     private static void parseLayer(String controller, String layer, String modifier, JsonNode node,
-            List<BindingSpec> bindings, List<String> errors) {
+            ActionList actions, List<BindingSpec> bindings, List<String> errors) {
         String layerPath = controller + "." + layer;
         if (!node.isObject()) {
             errors.add(layerPath + ": must be an object of buttons, like {\"a\": {\"whileHeld\": \"brake\"}}.");
@@ -491,7 +361,7 @@ public class ControlSetup {
             } else if (!kButtons.containsKey(button)) {
                 errors.add(where + ": unknown button \"" + button + "\". Choose from " + kButtons.keySet() + ".");
             } else {
-                BindingSpec binding = parseBinding(controller, modifier, button, entry.getValue(), where, errors);
+                BindingSpec binding = parseBinding(controller, modifier, button, entry.getValue(), where, actions, errors);
                 if (binding != null) {
                     bindings.add(binding);
                 }
@@ -500,7 +370,7 @@ public class ControlSetup {
     }
 
     private static BindingSpec parseBinding(String controller, String modifier, String button, JsonNode node,
-            String where, List<String> errors) {
+            String where, ActionList actions, List<String> errors) {
         if (!node.isObject()) {
             errors.add(where + ": must be an object, like {\"whileHeld\": \"brake\"}.");
             return null;
@@ -518,22 +388,22 @@ public class ControlSetup {
         }
         String when = whens.get(0);
 
-        Action action = Action.fromJsonName(node.get(when).asText());
+        ActionList.Definition action = actions.get(node.get(when).asText());
         if (action == null) {
-            List<String> names = Arrays.stream(Action.values()).map(a -> a.jsonName).toList();
-            errors.add(where + ": unknown action \"" + node.get(when).asText() + "\". Choose from " + names + ".");
+            errors.add(where + ": unknown action \"" + node.get(when).asText() + "\". Choose from "
+                + actions.names() + ", or add a new one in ControlActions.java.");
             return null;
         }
 
         boolean ok = true;
-        for (String param : action.requiredParams) {
-            if (!node.path(param).isNumber()) {
-                errors.add(where + ": action \"" + action.jsonName + "\" needs a number \"" + param + "\".");
+        for (String setting : action.settings()) {
+            if (!node.path(setting).isNumber()) {
+                errors.add(where + ": action \"" + action.name() + "\" needs a number \"" + setting + "\".");
                 ok = false;
             }
         }
         // A misspelled extra key is reported but doesn't stop the binding from working.
-        Set<String> allowed = new HashSet<>(action.requiredParams);
+        Set<String> allowed = new HashSet<>(action.settings());
         allowed.add(when);
         checkKeys(node, allowed, where, errors);
 
@@ -550,18 +420,16 @@ public class ControlSetup {
     }
 
     /**
-     * Every name a person can type in controls.jsonc: buttons, axes, whens and
-     * actions. The unit tests check that the file's header comment lists them all.
+     * The fixed names a person can type in controls.jsonc: buttons, axes and
+     * whens. The unit tests check that the file's header comment lists them all.
+     * Actions aren't included: the header only shows a few as examples, and
+     * points to ControlActions.java for the full list.
      */
-    static Set<String> allNames() {
+    static Set<String> fixedNames() {
         Set<String> names = new HashSet<>();
         names.addAll(kButtons.keySet());
         names.addAll(kAxes.keySet());
         names.addAll(kWhens.keySet());
-        for (Action action : Action.values()) {
-            names.add(action.jsonName);
-            names.addAll(action.requiredParams);
-        }
         return names;
     }
 }

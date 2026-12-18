@@ -24,8 +24,9 @@ import frc.robot.subsystems.swerve.SwerveSubsystem;
 import frc.robot.subsystems.swerve.constants.SwerveWaffleConstants;
 
 public class RobotContainer {
-    private double MaxSpeed = 1.0 * SwerveWaffleConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
-    private double MaxAngularRate = RotationsPerSecond.of(0.75).in(RadiansPerSecond); // 3/4 of a rotation per second max angular velocity
+    // Public so ControlActions can use them, like robot.MaxSpeed.
+    public final double MaxSpeed = 1.0 * SwerveWaffleConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
+    public final double MaxAngularRate = RotationsPerSecond.of(0.75).in(RadiansPerSecond); // 3/4 of a rotation per second max angular velocity
 
     /* Field-centric drive request used by the autonomous routine */
     private final SwerveRequest.FieldCentric drive = new SwerveRequest.FieldCentric()
@@ -36,6 +37,8 @@ public class RobotContainer {
 
     private final BotConfigInterface BotConfiguration = getBotConfiguration();
 
+    // Subsystems are public so ControlActions can use them, like robot.drivetrain.
+    // Add new subsystems here the same way.
     public final SwerveSubsystem drivetrain = BotConfiguration.createDrivetrain();
 
     public RobotContainer() {
@@ -52,8 +55,9 @@ public class RobotContainer {
     }
 
     private void configureBindings() {
-        // All controller bindings live in src/main/deploy/controls.json.
-        new ControlSetup(drivetrain, MaxSpeed, MaxAngularRate).configure();
+        // Hand-written: don't replace this file with generated code. All controller bindings come
+        // from src/main/deploy/controls.jsonc, and the actions they run are in ControlActions.
+        new ControlSetup(new ControlActions(this)).configure();
 
         // Idle while the robot is disabled. This ensures the configured
         // neutral mode is applied to the drive motors while disabled.
