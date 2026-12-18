@@ -62,8 +62,8 @@ public class ControlSetup {
         Map.entry("y", CommandXboxController::y),
         Map.entry("leftBumper", CommandXboxController::leftBumper),
         Map.entry("rightBumper", CommandXboxController::rightBumper),
-        Map.entry("leftTrigger", c -> c.leftTrigger()),
-        Map.entry("rightTrigger", c -> c.rightTrigger()),
+        Map.entry("leftTrigger", CommandXboxController::leftTrigger),
+        Map.entry("rightTrigger", CommandXboxController::rightTrigger),
         Map.entry("back", CommandXboxController::back),
         Map.entry("start", CommandXboxController::start),
         Map.entry("leftStick", CommandXboxController::leftStick),
@@ -414,18 +414,23 @@ public class ControlSetup {
             errors.add(where + ": must be an object.");
             return null;
         }
+        // A misspelled extra key is reported but doesn't stop driving from working.
         checkKeys(node, kDriveKeys, where, errors);
-        int errorCount = errors.size();
 
+        boolean ok = true;
         double deadband = node.path("deadband").asDouble(-1);
         if (!node.path("deadband").isNumber() || deadband < 0 || deadband >= 1) {
             errors.add(where + ": \"deadband\" must be a number from 0 to just under 1, like 0.1.");
+            ok = false;
         }
         AxisSpec forward = parseAxis(node.path("forward"), where + ".forward", errors);
         AxisSpec left = parseAxis(node.path("left"), where + ".left", errors);
         AxisSpec rotate = parseAxis(node.path("rotate"), where + ".rotate", errors);
+        if (forward == null || left == null || rotate == null) {
+            ok = false;
+        }
 
-        return errors.size() == errorCount ? new DriveSpec(controller, deadband, forward, left, rotate) : null;
+        return ok ? new DriveSpec(controller, deadband, forward, left, rotate) : null;
     }
 
     /** Reads an axis like "leftY", or "-leftY" to flip its sign. */
