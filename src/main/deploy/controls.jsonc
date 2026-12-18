@@ -1,0 +1,45 @@
+// Robot controls. This file is the ONLY place controls are defined.
+// How to edit it: docs/configuring-controls.md
+//
+// Each button can appear once per section:
+//   "buttons"   - fires when no modifier is held
+//   "withBack"  - fires only while Back is held
+//   "withStart" - fires only while Start is held
+// Back and Start are modifiers, so they can't be bound on their own.
+{
+  "controllers": {
+    "driver": {
+      "port": 0,
+
+      // Teleop driving. A "-" in front flips the axis (pushing a stick up gives a negative Y).
+      "drive": {
+        "forward": "-leftY",
+        "left": "-leftX",
+        "rotate": "-rightX",
+        "deadband": 0.1,
+      },
+
+      "buttons": {
+        "a":          { "whileHeld": "brake" },                  // wheels in an X
+        "b":          { "whileHeld": "pointWheelsAtLeftStick" },
+        "leftBumper": { "onPress": "seedFieldCentric" },         // current direction becomes "forward"
+
+        // Slow moves: 10% of top speed for 2 seconds
+        "povUp":    { "onPress": "moveForward", "speedFraction": 0.1, "seconds": 2 },
+        "povDown":  { "onPress": "moveBack",    "speedFraction": 0.1, "seconds": 2 },
+        "povLeft":  { "onPress": "moveLeft",    "speedFraction": 0.1, "seconds": 2 },
+        "povRight": { "onPress": "moveRight",   "speedFraction": 0.1, "seconds": 2 },
+      },
+
+      // SysId characterization. Run each test exactly once per log.
+      "withBack": {
+        "y": { "whileHeld": "sysIdDynamicForward" },
+        "x": { "whileHeld": "sysIdDynamicReverse" },
+      },
+      "withStart": {
+        "y": { "whileHeld": "sysIdQuasistaticForward" },
+        "x": { "whileHeld": "sysIdQuasistaticReverse" },
+      },
+    },
+  },
+}

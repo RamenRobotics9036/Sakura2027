@@ -1,0 +1,138 @@
+package frc.robot.general;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Checks controls.jsonc, so a typo fails the build instead of showing up on the robot. */
+class ControlSetupTest {
+    private static final File kRealControlsFile = new File("src/main/deploy/" + ControlSetup.kControlsFileName);
+
+    /** A valid drive section, so tests can focus on the buttons. */
+    private static final String kDrive =
+        "\"drive\": { \"forward\": \"-leftY\", \"left\": \"-leftX\", \"rotate\": \"-rightX\", \"deadband\": 0.1 },";
+
+    @TempDir
+    Path tempDir;
+
+    @Test
+    void realControlsFileHasNoErrors() {
+        List<String> errors = new ArrayList<>();
+        ControlSetup.ControlConfig config = ControlSetup.parse(kRealControlsFile, errors);
+
+        assertEquals(List.of(), errors);
+        assertNotNull(config.drive());
+        assertFalse(config.bindings().isEmpty());
+    }
+
+    @Test
+    void sameButtonInDifferentSectionsIsAllowed() throws IOException {
+        List<String> errors = new ArrayList<>();
+        ControlSetup.ControlConfig config = ControlSetup.parse(writeControls("""
+            {
+              "controllers": {
+                "driver": {
+                  "port": 0,
+                  %s
+                  "buttons":   { "y": { "whileHeld": "brake" } },
+                  "withBack":  { "y": { "whileHeld": "sysIdDynamicForward" } },
+                  "withStart": { "y": { "whileHeld": "sysIdQuasistaticForward" } },
+                },
+              },
+            }
+            """.formatted(kDrive)), errors);
+
+        assertEquals(List.of(), errors);
+        assertEquals(3, config.bindings().size());
+    }
+
+    @Test
+    void sameButtonTwiceInOneSectionThrows() throws IOException {
+        File file = writeControls("""
+            {
+              "controllers": {
+                "driver": {
+                  "port": 0,
+                  %s
+                  "buttons": {
+                    "a": { "whileHeld": "brake" },
+                    "a": { "onPress": "seedFieldCentric" }
+                  }
+                }
+              }
+            }
+            """.formatted(kDrive));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+            () -> ControlSetup.parse(file, new ArrayList<>()));
+        assertTrue(e.getMessage().contains("Duplicate field 'a'"), e.getMessage());
+    }
+
+    @Test
+    void mistakesAreReportedAndSkipped() throws IOException {
+        List<String> errors = new ArrayList<>();
+        ControlSetup.ControlConfig config = ControlSetup.parse(writeControls("""
+            {
+              "controllers": {
+                "driver": {
+                  "port": 0,
+                  %s
+                  "buttons": {
+                    "a":        { "whileHeld": "brake" },
+                    "aa":       { "whileHeld": "brake" },
+                    "b":        { "whileHeld": "brakes" },
+                    "x":        { "whenPressed": "brake" },
+                    "y":        { "whileHeld": "brake", "onPress": "brake" },
+                    "back":     { "whileHeld": "brake" },
+                    "povUp":    { "onPress": "moveForward", "speedFraction": 0.1 },
+                    "povDown":  { "onPress": "moveBack", "speedFraction": 0.1, "seconds": 2, "secs": 2 }
+                  }
+                }
+              }
+            }
+            """.formatted(kDrive)), errors);
+
+        // "a" is fine. "povDown" only has an extra key, so it's reported but kept. The rest are skipped.
+        assertEquals(List.of("a", "povDown"), config.bindings().stream().map(b -> b.button()).toList());
+        assertEquals(7, errors.size(), String.join("\n", errors));
+        assertTrue(errors.get(0).contains("unknown button \"aa\""));
+        assertTrue(errors.get(1).contains("unknown action \"brakes\""));
+        assertTrue(errors.get(2).contains("needs exactly one of"));
+        assertTrue(errors.get(3).contains("needs exactly one of"));
+        assertTrue(errors.get(4).contains("\"back\" is a modifier"));
+        assertTrue(errors.get(5).contains("needs a number \"seconds\""));
+        assertTrue(errors.get(6).contains("unexpected key \"secs\""));
+    }
+
+    @Test
+    void missingDriveIsReported() throws IOException {
+        List<String> errors = new ArrayList<>();
+        ControlSetup.ControlConfig config = ControlSetup.parse(writeControls("""
+            { "controllers": { "driver": { "port": 0 } } }
+            """), errors);
+
+        assertNull(config.drive());
+        assertEquals(1, errors.size());
+        assertTrue(errors.get(0).contains("\"drive\""));
+    }
+
+    @Test
+    void invalidJsonThrows() throws IOException {
+        File file = writeControls("{ \"controllers\": ");
+        assertThrows(IllegalArgumentException.class, () -> ControlSetup.parse(file, new ArrayList<>()));
+    }
+
+    private File writeControls(String json) throws IOException {
+        Path path = tempDir.resolve(ControlSetup.kControlsFileName);
+        Files.writeString(path, json);
+        return path.toFile();
+    }
+}
