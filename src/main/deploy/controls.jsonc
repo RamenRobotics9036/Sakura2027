@@ -1,11 +1,51 @@
 // Robot controls. This file is the ONLY place controls are defined.
-// How to edit it: docs/configuring-controls.md
+// Full guide: docs/configuring-controls.md
 //
-// Each button can appear once per section:
+// HOW A BINDING LOOKS
+//   "a": { "whileHeld": "brake" }
+//    |       |            +-- action: what the robot does
+//    |       +-- when: when it happens (see WHENS)
+//    +-- button (see BUTTONS)
+//   Some actions need extra numbers on the same line:
+//   "povUp": { "onPress": "moveForward", "speedFraction": 0.1, "seconds": 2 }
+//
+// SECTIONS - each button can appear once per section:
 //   "buttons"   - fires when no modifier is held
 //   "withBack"  - fires only while Back is held
 //   "withStart" - fires only while Start is held
-// Back and Start are modifiers, so they can't be bound on their own.
+//   Back and Start are modifiers, so they can't be bound on their own.
+//
+// WHENS - use exactly one per binding:
+//   "whileHeld"     - runs while the button is held, stops when you let go
+//   "onPress"       - starts once when pressed, then runs until it finishes on its own
+//   "onRelease"     - starts once when the button is let go
+//   "toggleOnPress" - first press starts it, next press stops it
+//
+// BUTTONS (capitals matter):
+//   a, b, x, y                            face buttons
+//   leftBumper, rightBumper               bumpers
+//   leftTrigger, rightTrigger             triggers, "pressed" past halfway
+//   leftStick, rightStick                 clicking a stick down
+//   povUp, povDown, povLeft, povRight     D-pad
+//   back, start                           modifiers only; use the withBack/withStart sections
+//
+// ACTIONS:
+//   These are defined in the ControlSetup.Action enum. Each action has a name and a list of required parameters.
+//    Make sure to add new actions to the enum, and then you can bind them in this file.
+//
+//   For example:
+//   brake                    wheels in an X so the robot is hard to push
+//   pointWheelsAtLeftStick   wheels point where this controller's left stick points
+//   seedFieldCentric         the direction the robot faces now becomes "forward"
+//   moveForward, moveBack,   drive that way for a set time. Needs:
+//   moveLeft, moveRight          "speedFraction" (0.1 = 10% of top speed) and "seconds"
+//   sysIdDynamicForward, sysIdDynamicReverse,           drivetrain tuning tests.
+//   sysIdQuasistaticForward, sysIdQuasistaticReverse    Run each once per log.
+//
+// DRIVE AXES: leftX, leftY, rightX, rightY, leftTrigger, rightTrigger.
+//   A "-" in front flips the axis. Only one controller can have a "drive" section.
+//
+// AFTER EDITING: run "WPILib: Test Robot Code". Any mistake is reported with its exact location.
 {
   "controllers": {
     "driver": {

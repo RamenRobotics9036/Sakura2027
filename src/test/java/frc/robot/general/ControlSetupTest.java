@@ -101,6 +101,20 @@ class ControlSetupTest {
     }
 
     @Test
+    void headerCommentListsEveryName() throws IOException {
+        // Only look at the comment lines, so a name used in a binding doesn't count as documented.
+        String comments = Files.readAllLines(kRealControlsFile.toPath()).stream()
+            .filter(line -> line.trim().startsWith("//"))
+            .reduce("", (a, b) -> a + "\n" + b);
+        List<String> missing = ControlSetup.allNames().stream()
+            .filter(name -> !comments.matches("(?s).*\\b" + name + "\\b.*"))
+            .sorted()
+            .toList();
+
+        assertEquals(List.of(), missing, "Add these to the comments at the top of " + kRealControlsFile);
+    }
+
+    @Test
     void sameButtonInDifferentSectionsIsAllowed() throws IOException {
         List<String> errors = new ArrayList<>();
         ControlSetup.ControlConfig config = ControlSetup.parse(writeControls("""

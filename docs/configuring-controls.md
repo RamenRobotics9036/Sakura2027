@@ -199,7 +199,7 @@ BRAKE("brake") {
 - **Extra settings go after the name,** like `MOVE_FORWARD("moveForward", "speedFraction", "seconds")`. The robot won't accept a binding for that action unless every listed setting is there.
 - **`create` returns the command to run.** Read settings with `p.get("seconds").asDouble()`.
 
-After adding it, add the new action to the [Actions](#actions) table above, then bind it to a button in `controls.jsonc`.
+After adding it, add the new action to the [Actions](#actions) table above and to the ACTIONS list in the comments at the top of `controls.jsonc`, then bind it to a button. If you forget the comment, the tests fail and tell you which name is missing.
 
 ## Common mistakes
 

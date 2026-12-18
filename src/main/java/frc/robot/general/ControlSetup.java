@@ -48,11 +48,174 @@ import frc.robot.subsystems.swerve.SwerveSubsystem;
  * the same button can safely do different things in each section.
  * <p>
  * See docs/configuring-controls.md for how to edit the file. To add a new
- * kind of action, add it to the {@link Action} enum below.
+ * kind of action, add it to the {@link Action} enum at the top of this class.
  */
 public class ControlSetup {
     /** Name of the controls file inside the deploy directory. */
     public static final String kControlsFileName = "controls.jsonc";
+
+    // ============================================================================
+    // ACTIONS: every action a button can run in controls.jsonc.
+    // To hook a button up to a new command:
+    //   1. Add an entry below. Its first argument is the name used in controls.jsonc,
+    //      and any more arguments are numbers the action needs from the binding.
+    //   2. Add the name to the ACTIONS list in the comments at the top of controls.jsonc
+    //      (the tests fail if you forget).
+    //   3. Bind a button to it in controls.jsonc.
+    // Inside create(): s = this ControlSetup (s.drivetrain, s.maxSpeed, ...),
+    // c = the controller the button is on, p = the binding (read numbers with p.get("name")).
+    // ============================================================================
+
+    /** Every action a button can trigger. See the steps above for adding one. */
+    private enum Action {
+        MOVE_FORWARD("moveForward", "speedFraction", "seconds") {
+            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
+                return MoveForwardCommand.create(s.drivetrain, s.maxSpeed * p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
+            }
+        },
+        MOVE_BACK("moveBack", "speedFraction", "seconds") {
+            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
+                return MoveBackCommand.create(s.drivetrain, s.maxSpeed * p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
+            }
+        },
+        MOVE_LEFT("moveLeft", "speedFraction", "seconds") {
+            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
+                return MoveLeftCommand.create(s.drivetrain, s.maxSpeed * p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
+            }
+        },
+        MOVE_RIGHT("moveRight", "speedFraction", "seconds") {
+            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
+                return MoveRightCommand.create(s.drivetrain, s.maxSpeed * p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
+            }
+        },
+        BRAKE("brake") {
+            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
+                final var brake = new SwerveRequest.SwerveDriveBrake();
+                return s.drivetrain.applyRequest(() -> brake);
+            }
+        },
+        POINT_WHEELS_AT_LEFT_STICK("pointWheelsAtLeftStick") {
+            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
+                final var point = new SwerveRequest.PointWheelsAt();
+                return s.drivetrain.applyRequest(() ->
+                    point.withModuleDirection(new Rotation2d(-c.getLeftY(), -c.getLeftX()))
+                );
+            }
+        },
+        SEED_FIELD_CENTRIC("seedFieldCentric") {
+            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
+                return s.drivetrain.runOnce(s.drivetrain::seedFieldCentric);
+            }
+        },
+        SYSID_DYNAMIC_FORWARD("sysIdDynamicForward") {
+            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
+                return s.drivetrain.sysIdDynamic(Direction.kForward);
+            }
+        },
+        SYSID_DYNAMIC_REVERSE("sysIdDynamicReverse") {
+            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
+                return s.drivetrain.sysIdDynamic(Direction.kReverse);
+            }
+        },
+        SYSID_QUASISTATIC_FORWARD("sysIdQuasistaticForward") {
+            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
+                return s.drivetrain.sysIdQuasistatic(Direction.kForward);
+            }
+        },
+        SYSID_QUASISTATIC_REVERSE("sysIdQuasistaticReverse") {
+            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
+                return s.drivetrain.sysIdQuasistatic(Direction.kReverse);
+            }
+        };
+        // Add new actions above this line. The rest of the enum doesn't need editing.
+
+        final String jsonName;
+        final List<String> requiredParams;
+
+        Action(String jsonName, String... requiredParams) {
+            this.jsonName = jsonName;
+            this.requiredParams = Arrays.asList(requiredParams);
+        }
+
+        /** Builds the command for this action. Required params are already checked. */
+        abstract Command create(ControlSetup setup, CommandXboxController controller, JsonNode params);
+
+        static Action fromJsonName(String name) {
+            for (Action action : values()) {
+                if (action.jsonName.equals(name)) {
+                    return action;
+                }
+            }
+            return null;
+        }
+    }
+
+    // ============================================================================
+    // SUBSYSTEMS: what actions can use, through "s." in create() above.
+    // When you add a subsystem, add a field and a constructor parameter for it here,
+    // then pass it in where RobotContainer creates the ControlSetup.
+    // ============================================================================
+
+    private final SwerveSubsystem drivetrain;
+    private final double maxSpeed;
+    private final double maxAngularRate;
+
+    /**
+     * @param drivetrain     The swerve drivetrain the controls drive.
+     * @param maxSpeed       Top linear speed in meters per second; "speedFraction" params are a fraction of this.
+     * @param maxAngularRate Top rotation speed in radians per second.
+     */
+    public ControlSetup(SwerveSubsystem drivetrain, double maxSpeed, double maxAngularRate) {
+        this.drivetrain = drivetrain;
+        this.maxSpeed = maxSpeed;
+        this.maxAngularRate = maxAngularRate;
+    }
+
+    // ============================================================================
+    // Everything below reads controls.jsonc, checks it, and creates the bindings.
+    // You shouldn't need to edit it to add or change controls.
+    // ============================================================================
+
+    /** Reads controls.jsonc from the deploy directory and binds every control in it. */
+    public void configure() {
+        configure(new File(Filesystem.getDeployDirectory(), kControlsFileName));
+    }
+
+    /**
+     * Reads the given controls file and binds every control in it.
+     * <p>
+     * If the file is missing, isn't valid JSON, or repeats a key, this throws,
+     * since the robot would have no reliable controls. It also throws if two
+     * bindings use the same physical input (see {@link BindingRegistry}). A
+     * single bad binding is reported to the Driver Station and skipped, so one
+     * typo doesn't take out every control.
+     */
+    public void configure(File file) {
+        List<String> errors = new ArrayList<>();
+        ControlConfig config = parse(file, errors);
+        for (String error : errors) {
+            DriverStation.reportError(file.getName() + ": " + error, false);
+        }
+
+        Map<String, CommandXboxController> controllers = new HashMap<>();
+        config.controllers().forEach((name, port) -> controllers.put(name, new CommandXboxController(port)));
+
+        // Every input is claimed right before it's bound, so nothing can be bound twice.
+        BindingRegistry registry = new BindingRegistry();
+        try {
+            if (config.drive() != null) {
+                claimDrive(config, config.drive(), registry);
+                bindDrive(config.drive(), controllers.get(config.drive().controller()));
+            }
+            for (BindingSpec binding : config.bindings()) {
+                claimBinding(config, binding, registry);
+                bindAction(binding, controllers.get(binding.controller()));
+            }
+        } catch (IllegalStateException e) {
+            DriverStation.reportError(file.getName() + ": " + e.getMessage(), false);
+            throw e;
+        }
+    }
 
     /** Button names usable in controls.jsonc, mapped to the matching controller trigger. */
     private static final Map<String, Function<CommandXboxController, Trigger>> kButtons = Map.ofEntries(
@@ -118,92 +281,6 @@ public class ControlSetup {
         .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
         .build();
 
-    /**
-     * Every action a button can trigger. The first argument is the name used in
-     * controls.jsonc; the rest are the number params that action requires.
-     */
-    private enum Action {
-        MOVE_FORWARD("moveForward", "speedFraction", "seconds") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return MoveForwardCommand.create(s.drivetrain, s.maxSpeed * p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
-            }
-        },
-        MOVE_BACK("moveBack", "speedFraction", "seconds") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return MoveBackCommand.create(s.drivetrain, s.maxSpeed * p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
-            }
-        },
-        MOVE_LEFT("moveLeft", "speedFraction", "seconds") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return MoveLeftCommand.create(s.drivetrain, s.maxSpeed * p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
-            }
-        },
-        MOVE_RIGHT("moveRight", "speedFraction", "seconds") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return MoveRightCommand.create(s.drivetrain, s.maxSpeed * p.get("speedFraction").asDouble(), p.get("seconds").asDouble());
-            }
-        },
-        BRAKE("brake") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                final var brake = new SwerveRequest.SwerveDriveBrake();
-                return s.drivetrain.applyRequest(() -> brake);
-            }
-        },
-        POINT_WHEELS_AT_LEFT_STICK("pointWheelsAtLeftStick") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                final var point = new SwerveRequest.PointWheelsAt();
-                return s.drivetrain.applyRequest(() ->
-                    point.withModuleDirection(new Rotation2d(-c.getLeftY(), -c.getLeftX()))
-                );
-            }
-        },
-        SEED_FIELD_CENTRIC("seedFieldCentric") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return s.drivetrain.runOnce(s.drivetrain::seedFieldCentric);
-            }
-        },
-        SYSID_DYNAMIC_FORWARD("sysIdDynamicForward") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return s.drivetrain.sysIdDynamic(Direction.kForward);
-            }
-        },
-        SYSID_DYNAMIC_REVERSE("sysIdDynamicReverse") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return s.drivetrain.sysIdDynamic(Direction.kReverse);
-            }
-        },
-        SYSID_QUASISTATIC_FORWARD("sysIdQuasistaticForward") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return s.drivetrain.sysIdQuasistatic(Direction.kForward);
-            }
-        },
-        SYSID_QUASISTATIC_REVERSE("sysIdQuasistaticReverse") {
-            Command create(ControlSetup s, CommandXboxController c, JsonNode p) {
-                return s.drivetrain.sysIdQuasistatic(Direction.kReverse);
-            }
-        };
-
-        final String jsonName;
-        final List<String> requiredParams;
-
-        Action(String jsonName, String... requiredParams) {
-            this.jsonName = jsonName;
-            this.requiredParams = Arrays.asList(requiredParams);
-        }
-
-        /** Builds the command for this action. Required params are already checked. */
-        abstract Command create(ControlSetup setup, CommandXboxController controller, JsonNode params);
-
-        static Action fromJsonName(String name) {
-            for (Action action : values()) {
-                if (action.jsonName.equals(name)) {
-                    return action;
-                }
-            }
-            return null;
-        }
-    }
-
     /** One stick or trigger axis, and whether to flip its sign. */
     record AxisSpec(String axis, boolean invert) {}
 
@@ -219,62 +296,6 @@ public class ControlSetup {
 
     /** Everything read from controls.jsonc, already checked for mistakes. */
     record ControlConfig(Map<String, Integer> controllers, DriveSpec drive, List<BindingSpec> bindings) {}
-
-    private final SwerveSubsystem drivetrain;
-    private final double maxSpeed;
-    private final double maxAngularRate;
-
-    /**
-     * @param drivetrain     The swerve drivetrain the controls drive.
-     * @param maxSpeed       Top linear speed in meters per second; "speedFraction" params are a fraction of this.
-     * @param maxAngularRate Top rotation speed in radians per second.
-     */
-    public ControlSetup(SwerveSubsystem drivetrain, double maxSpeed, double maxAngularRate) {
-        this.drivetrain = drivetrain;
-        this.maxSpeed = maxSpeed;
-        this.maxAngularRate = maxAngularRate;
-    }
-
-    /** Reads controls.jsonc from the deploy directory and binds every control in it. */
-    public void configure() {
-        configure(new File(Filesystem.getDeployDirectory(), kControlsFileName));
-    }
-
-    /**
-     * Reads the given controls file and binds every control in it.
-     * <p>
-     * If the file is missing, isn't valid JSON, or repeats a key, this throws,
-     * since the robot would have no reliable controls. It also throws if two
-     * bindings use the same physical input (see {@link BindingRegistry}). A
-     * single bad binding is reported to the Driver Station and skipped, so one
-     * typo doesn't take out every control.
-     */
-    public void configure(File file) {
-        List<String> errors = new ArrayList<>();
-        ControlConfig config = parse(file, errors);
-        for (String error : errors) {
-            DriverStation.reportError(file.getName() + ": " + error, false);
-        }
-
-        Map<String, CommandXboxController> controllers = new HashMap<>();
-        config.controllers().forEach((name, port) -> controllers.put(name, new CommandXboxController(port)));
-
-        // Every input is claimed right before it's bound, so nothing can be bound twice.
-        BindingRegistry registry = new BindingRegistry();
-        try {
-            if (config.drive() != null) {
-                claimDrive(config, config.drive(), registry);
-                bindDrive(config.drive(), controllers.get(config.drive().controller()));
-            }
-            for (BindingSpec binding : config.bindings()) {
-                claimBinding(config, binding, registry);
-                bindAction(binding, controllers.get(binding.controller()));
-            }
-        } catch (IllegalStateException e) {
-            DriverStation.reportError(file.getName() + ": " + e.getMessage(), false);
-            throw e;
-        }
-    }
 
     /**
      * Claims every input in a parsed config, without binding anything. The unit
@@ -518,5 +539,21 @@ public class ControlSetup {
                 errors.add(where + ": unexpected key \"" + key + "\". Allowed keys are " + allowed + ".");
             }
         });
+    }
+
+    /**
+     * Every name a person can type in controls.jsonc: buttons, axes, whens and
+     * actions. The unit tests check that the file's header comment lists them all.
+     */
+    static Set<String> allNames() {
+        Set<String> names = new HashSet<>();
+        names.addAll(kButtons.keySet());
+        names.addAll(kAxes.keySet());
+        names.addAll(kWhens.keySet());
+        for (Action action : Action.values()) {
+            names.add(action.jsonName);
+            names.addAll(action.requiredParams);
+        }
+        return names;
     }
 }
